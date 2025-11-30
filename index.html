@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cannabudget</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0b0b0f;
+      color: #f5f5f5;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 900px;
+      background: #151522;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      margin-top: 0;
+      text-align: center;
+      font-size: 1.8rem;
+      letter-spacing: 0.05em;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.9rem;
+      color: #b3b3c6;
+      margin-bottom: 20px;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: #c0c0da;
+    }
+
+    input {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #33354a;
+      background: #1d1d2b;
+      color: #f5f5f5;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #37f59b;
+      box-shadow: 0 0 0 1px rgba(55,245,155,0.3);
+    }
+
+    button {
+      cursor: pointer;
+      border-radius: 999px;
+      border: none;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #37f59b, #13c4ff);
+      color: #050509;
+      width: 100%;
+      margin-top: 22px;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: #ff6b81;
+      border: 1px solid #ff6b81;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      border-radius: 999px;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid #29293d;
+      background: #10101a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    thead {
+      background: #19192a;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      text-align: left;
+      border-bottom: 1px solid #1f1f30;
+    }
+
+    th {
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      color: #b3b3c6;
+    }
+
+    tbody tr:hover {
+      background: rgba(55,245,155,0.06);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(55,245,155,0.1);
+      color: #37f59b;
+      font-size: 0.7rem;
+    }
+
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: #c0c0da;
+    }
+
+    .summary span {
+      background: #10101a;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #24243a;
+    }
+
+    @media (max-width: 600px) {
+      table {
+        min-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Cannabudget</h1>
+    <div class="subtitle">Track strain name, weight, price, and date in one place.</div>
+
+    <form id="strainForm">
+      <div class="field">
+        <label for="strainName">Strain Name</label>
+        <input id="strainName" type="text" required placeholder="e.g., Gelato 41" />
+      </div>
+
+      <div class="field">
+        <label for="weight">Weight (grams)</label>
+        <input id="weight" type="number" step="0.01" min="0" required placeholder="e.g., 3.5" />
+      </div>
+
+      <div class="field">
+        <label for="price">Price ($)</label>
+        <input id="price" type="number" step="0.01" min="0" required placeholder="e.g., 45" />
+      </div>
+
+      <div class="field">
+        <label for="date">Date</label>
+        <input id="date" type="date" required />
+      </div>
+
+      <button type="submit" class="btn-primary">Add Entry</button>
+    </form>
+
+    <div class="summary" id="summaryBar">
+      <!-- Summary chips get injected here -->
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Strain</th>
+            <th>Weight (g)</th>
+            <th>Price ($)</th>
+            <th>$ / g</th>
+            <th>Date</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="strainTableBody">
+          <!-- Rows get injected here -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "cannabisInventory";
+    const form = document.getElementById("strainForm");
+    const tbody = document.getElementById("strainTableBody");
+    const summaryBar = document.getElementById("summaryBar");
+    const dateInput = document.getElementById("date");
+
+    // default date = today
+    dateInput.valueAsNumber = Date.now() - new Date().getTimezoneOffset() * 60000;
+
+    let items = [];
+
+    function loadFromStorage() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      items = raw ? JSON.parse(raw) : [];
+      renderTable();
+      renderSummary();
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function renderSummary() {
+      const totalItems = items.length;
+      const totalWeight = items.reduce((sum, it) => sum + Number(it.weight || 0), 0);
+      const totalPrice = items.reduce((sum, it) => sum + Number(it.price || 0), 0);
+      summaryBar.innerHTML = `
+        <span>Total entries: <strong>${totalItems}</strong></span>
+        <span>Total weight: <strong>${totalWeight.toFixed(2)} g</strong></span>
+        <span>Total value: <strong>$${totalPrice.toFixed(2)}</strong></span>
+      `;
+    }
+
+    function renderTable() {
+      tbody.innerHTML = "";
+      items.forEach((item, index) => {
+        const tr = document.createElement("tr");
+        const pricePerGram =
+          item.weight > 0 ? (Number(item.price) / Number(item.weight)) : 0;
+
+        tr.innerHTML = `
+          <td>${index + 1}</td>
+          <td><span class="badge">${item.strain}</span></td>
+          <td>${Number(item.weight).toFixed(2)}</td>
+          <td>$${Number(item.price).toFixed(2)}</td>
+          <td>$${pricePerGram.toFixed(2)}</td>
+          <td>${item.date}</td>
+          <td><button class="btn-danger" data-index="${index}">Delete</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const strain = document.getElementById("strainName").value.trim();
+      const weight = parseFloat(document.getElementById("weight").value);
+      const price = parseFloat(document.getElementById("price").value);
+      const date = document.getElementById("date").value;
+
+      if (!strain || isNaN(weight) || isNaN(price) || !date) {
+        alert("Please fill out all fields correctly.");
+        return;
+      }
+
+      items.push({ strain, weight, price, date });
+      saveToStorage();
+      renderTable();
+      renderSummary();
+      form.reset();
+      // keep today's date as default
+      dateInput.valueAsNumber = Date.now() - new Date().getTimezoneOffset() * 60000;
+    });
+
+    tbody.addEventListener("click", (e) => {
+      if (e.target.matches(".btn-danger")) {
+        const index = e.target.getAttribute("data-index");
+        items.splice(index, 1);
+        saveToStorage();
+        renderTable();
+        renderSummary();
+      }
+    });
+
+    loadFromStorage();
+  </script>
+</body>
+</html>
